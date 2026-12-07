@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wavelet denoise for GIMP 3: Marco Rossini's plug-in, ported</title>
+<meta name="description" content="The wavelet denoise plug-in for GIMP 3: reduce noise in each channel separately, in YCbCr, CIELAB or RGB, at full 16-bit and floating point precision. Marco Rossini's plug-in, ported by sandbranch.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wavelet denoise for GIMP 3">
+<meta property="og:description" content="Reduce noise in each channel separately, in YCbCr, CIELAB or RGB, at full precision. Marco Rossini's plug-in, ported to GIMP 3.">
+<meta property="og:url" content="https://sandbranch.github.io/gimp-wavelet-denoise/">
+<meta property="og:image" content="https://sandbranch.github.io/gimp-wavelet-denoise/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="family" aria-label="The wavelet filters">
+  <div class="wrap">
+    <span class="lead">Marco Rossini's wavelet filters for GIMP 3:</span>
+    <a href="https://sandbranch.github.io/gimp-wavelet-denoise/" aria-current="page">Wavelet denoise</a>
+    <a href="https://sandbranch.github.io/gimp-wavelet-sharpen/">Wavelet sharpen</a>
+    <a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet (both as GEGL filters)</a>
+  </div>
+</nav>
+
+<header class="mast">
+  <div class="wrap">
+    <h1>Wavelet denoise <small>a GIMP 3 plug-in, version 0.5</small></h1>
+    <p class="lede">A tool to reduce noise in each channel of an image separately. Take the colour noise out of a high ISO photo and leave the detail alone.</p>
+    <p class="submitted">Written by Marco Rossini in 2008, first posted to the GIMP Plugin Registry on 4 May 2008. Ported to GIMP 3 by sandbranch.</p>
+  </div>
+</header>
+
+<div class="wrap page">
+<main>
+
+  <h2>What it does</h2>
+  <p>The wavelet denoise plug-in uses an algorithm copied and slightly altered from the UFRaw program, which inherited it from dcraw. Instead of denoising all RGB channels at once, it lets you denoise the RGB channels individually and, even more useful, the YCbCr or CIELAB channels individually. The colour model conversions are nearly lossless, as the calculations are done in floating point.</p>
+  <p>YCbCr and CIELAB separate brightness from colour, so the chroma (colour) noise can be removed strongly while the luminance channel, which holds most of the fine structure, is left alone. These are the defaults in YCbCr:</p>
+
+  <table class="channels">
+    <thead><tr><th>Channel</th><th>Default threshold</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip y" aria-hidden="true"></span>Y, luminance</td><td class="mono">0.00, left untouched</td><td>brightness, most of the fine detail</td></tr>
+      <tr><td><span class="chip cb" aria-hidden="true"></span>Cb, blueness</td><td class="mono">0.40</td><td>colour</td></tr>
+      <tr><td><span class="chip cr" aria-hidden="true"></span>Cr, redness</td><td class="mono">0.40</td><td>colour</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note"><strong>This is the sandbranch GIMP 3 port.</strong> The original plug-in by <a href="https://github.com/mrossini-ethz">Marco Rossini</a> is at <a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">mrossini-ethz/gimp-wavelet-denoise</a> and supports GIMP 2.x. The port is being offered upstream; until it is merged, this is where it lives.</div>
+
+  <h2>New in the GIMP 3 version</h2>
+  <ul>
+    <li>Runs in GIMP 3.0 and newer.</li>
+    <li>16-bit and floating point images are denoised at full precision, in the colour space of the image. Floating point images keep values outside of [0,1].</li>
+    <li>The settings of all channels are shown at once. All settings can be passed from scripts, and GIMP remembers the last used ones.</li>
+    <li>GIMP's standard Reset, Load and Save Settings replace the old reset buttons. The temporary reset button is now "Hold to compare".</li>
+    <li>Bug fixes: the wrong colour model shown in the dialog, reading outside of small selections, a YCbCr conversion that was not exactly reversible at 16 bit and float, and NaN from negative float values in CIELAB.</li>
+    <li>Indexed images, layer groups and locked layers are refused with a message. Nothing is changed when all thresholds are 0.</li>
+  </ul>
+
+  <h2>Using it</h2>
+  <p>Find it under <b>Filters &gt; Enhance &gt; Wavelet denoise</b>. It works on grayscale and RGB images, with or without alpha, in any precision: 8 and 16 bit integer and floating point.</p>
+  <h3>1. Pick a colour model</h3>
+  <p>RGB (red, green, blue), YCbCr (luminance, blueness, redness) or CIELAB (lightness, chroma). YCbCr and CIELAB allow separate reduction of luminance and colour noise.</p>
+  <h3>2. Choose what the preview shows</h3>
+  <p>All channels, or a single channel in gray or (with "Show in color") in colour. Hold the "Hold to compare" button to see the displayed channels without denoising.</p>
+  <h3>3. Set threshold and softness per channel</h3>
+  <p>The threshold sets how strongly the channel is denoised; 0 leaves it untouched. The softness controls the softness of the thresholding: the greater the softness, the more noise remains.</p>
+  <p>Marco's advice from the README: for camera pictures use YCbCr mode, which is nearly lossless, and at least denoise the Cb and Cr channels to reduce the colour noise. Cameras shooting JPEG normally have chroma noise reduced already. The luminance channel usually holds most of the fine structure and should mostly be left alone.</p>
+
+  <h2>How the threshold works</h2>
+  <p>The plug-in splits each channel into five wavelet scales, from the finest detail to coarse. At each scale the taps of its filter sit further apart:</p>
+  <ol class="ladder">
+    <li><span>scale 1</span><span class="taps s1" title="1 pixel apart"></span></li>
+    <li><span>scale 2</span><span class="taps s2" title="2 pixels apart"></span></li>
+    <li><span>scale 3</span><span class="taps s3" title="4 pixels apart"></span></li>
+    <li><span>scale 4</span><span class="taps s4" title="8 pixels apart"></span></li>
+    <li><span>scale 5</span><span class="taps s5" title="16 pixels apart"></span></li>
+  </ol>
+  <p>On every scale it measures the noise, separately for dark, middle and bright parts of the image (five brightness ranges). Your threshold is multiplied by that measured noise, so the same setting adapts to how noisy each scale and each brightness range is. Detail below the threshold is treated as noise; the curve shows what happens to it.</p>
+
+  <figure class="plot">
+    <svg viewBox="0 0 320 300" role="img" aria-labelledby="curve-title">
+      <title id="curve-title">Soft thresholding: detail in, detail out, for softness 0, 0.3 and 1</title>
+      <rect x="115" y="0" width="90" height="300" fill="#f4efdf"/>
+      <line x1="10" y1="150" x2="310" y2="150" stroke="#d8c380"/>
+      <line x1="160" y1="10" x2="160" y2="290" stroke="#d8c380"/>
+      <polyline points="25,285 295,15" fill="none" stroke="#8a7f6e" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <polyline points="25,253.5 115,163.5 205,136.5 295,46.5" fill="none" stroke="#3d6e8c" stroke-width="2.5"/>
+      <polyline points="25,240 115,150 205,150 295,60" fill="none" stroke="#b4483a" stroke-width="2.5"/>
+      <text x="160" y="296" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" fill="#6f685c" text-anchor="middle">below threshold</text>
+      <text x="300" y="166" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10.5" fill="#6f685c" text-anchor="end">detail in</text>
+      <text x="166" y="22" font-family="Verdana, DejaVu Sans, sans-serif" font-size="10.5" fill="#6f685c">detail out</text>
+    </svg>
+    <figcaption><b>Drawn from the plug-in's code.</b> <span class="key"><i style="background:#b4483a"></i>softness 0 <i style="background:#3d6e8c"></i>softness 0.3 <i class="dash"></i>softness 1, no change</span> Inside the shaded band, below the threshold, detail is multiplied by the softness: softness 0 removes it, 1 keeps it. Detail above the threshold is reduced by a fixed step, so the curve has no jump. </figcaption>
+  </figure>
+
+  <h2>Getting it</h2>
+  <p>There is no release of the GIMP 3 version yet; a release is coming. Until then, build it from source. It needs GIMP 3.0 or newer. For GIMP 2.x use version 0.4 from <a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">the original repository</a>.</p>
+  <p>Building needs meson, ninja, a C compiler, gettext and the GIMP development files (<code>libgimp-3.0-dev</code> on Debian and Ubuntu, <code>gimp-devel</code> on Fedora).</p>
+  <h3>System wide</h3>
+<pre><code>git clone https://github.com/sandbranch/gimp-wavelet-denoise.git
+cd gimp-wavelet-denoise
+meson setup build
+ninja -C build
+sudo ninja -C build install</code></pre>
+  <h3>For your user only</h3>
+  <p>Into the plug-ins folder of your GIMP profile (see Edit &gt; Preferences &gt; Folders &gt; Plug-ins in GIMP for the exact path):</p>
+<pre><code>meson setup build -Dplugindir=$HOME/.config/GIMP/3.2/plug-ins
+ninja -C build install</code></pre>
+  <p>Restart GIMP after installing. <code>tests/run.sh</code> builds the plug-in and runs its tests in GIMP without a window, with a throwaway profile; see <a href="https://github.com/sandbranch/gimp-wavelet-denoise/blob/gimp3/INSTALL">INSTALL</a>.</p>
+
+  <h2>From scripts</h2>
+  <p>The procedure is <code>plug-in-wavelet-denoise</code>. Besides the image and drawable it takes the colour model (<code>"ycbcr"</code>, <code>"lab"</code> or <code>"rgb"</code>) and a threshold (0 to 10) and softness (0 to 1) for each channel: <code>threshold-1</code>, <code>threshold-2</code>, <code>threshold-3</code>, <code>threshold-alpha</code> and the matching <code>softness-</code> arguments. The first channel is Y, L* or R (or gray), the second Cb, a* or G, the third Cr, b* or B.</p>
+
+  <h2>Also in this family</h2>
+  <p><a href="https://sandbranch.github.io/gimp-wavelet-sharpen/">Wavelet sharpen</a> is Marco's other wavelet plug-in, ported the same way. <a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet</a> has both methods as non-destructive GEGL filters: they preview on the canvas with split view and stay editable in the layer's filter list.</p>
+
+  <h2>History</h2>
+  <ul class="history">
+    <li><b>0.1</b><span>First release.</span></li>
+    <li><b>0.2</b><span>Works on linear data, with the sRGB gamma compensated. Colour preview of single channels, tool-tips, a temporary reset button.</span></li>
+    <li><b>0.3</b><span>Noise profiling, the Softness slider, the CIELAB colour space, translations, landscape dialog with the preview on the left.</span></li>
+    <li><b>0.3.1</b><span>Estonian and Polish translations.</span></li>
+    <li><b>0.4</b><span>Serbian and Portuguese translations, new defaults, bug fixes.</span></li>
+    <li><b>0.5</b><span>The GIMP 3 port, with tests and a meson build. See the <a href="https://github.com/sandbranch/gimp-wavelet-denoise/blob/gimp3/ChangeLog">ChangeLog</a>.</span></li>
+  </ul>
+  <p>The plug-in's first home was its page on the GIMP Plugin Registry, which is offline now; the <a href="https://web.archive.org/web/2011/http://registry.gimp.org/node/4235">Wayback Machine keeps a copy</a>.</p>
+
+  <h2>Credits</h2>
+  <div class="credits">
+    <p><b>Marco Rossini</b> wrote the plug-in (<a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">original repository</a>). Some code is copied or altered from <a href="https://ufraw.sourceforge.net/">UFRaw</a> by Udi Fuchs, and the original algorithm comes from <a href="https://www.dechifro.org/dcraw/">dcraw</a> by Dave Coffin.</p>
+    <p>Additional development: Alexandre Prokoudine, Pavel Doomkin. Bug fixes: Christiaan Welvaart, Antonio Rojas, Arnold Metselaar, and JoesCat for collecting several of them.</p>
+    <p>Translations: Marco Rossini (English, German), Carlo Baldassi (Italian), Alexandre Prokoudine (Russian), Jyri Liira (Estonian), Michal Predotka (Polish), Milos Popovic (Serbian), Joe Da Silva (Portuguese).</p>
+    <p>Marco also thanks JamesH for Windows binaries, RomanA for all kinds of support, the GIMP team, and the people who invented wavelets.</p>
+    <p>The GIMP 3 port is by sandbranch.</p>
+  </div>
+
+</main>
+
+<aside>
+  <div class="box">
+    <h2>At a glance</h2>
+    <dl>
+      <dt>Version</dt><dd>0.5, for GIMP 3.0 and newer</dd>
+      <dt>Release</dt><dd>Not yet: build from source</dd>
+      <dt>Menu</dt><dd>Filters &gt; Enhance &gt; Wavelet denoise</dd>
+      <dt>Images</dt><dd>RGB and grayscale, with alpha; 8 bit, 16 bit and float</dd>
+      <dt>License</dt><dd>GNU GPL version 2 (<a href="https://github.com/sandbranch/gimp-wavelet-denoise/blob/gimp3/COPYING">COPYING</a>)</dd>
+      <dt>Source</dt><dd><a href="https://github.com/sandbranch/gimp-wavelet-denoise">sandbranch/gimp-wavelet-denoise</a></dd>
+      <dt>Problems</dt><dd><a href="https://github.com/sandbranch/gimp-wavelet-denoise/issues">Report an issue</a></dd>
+      <dt>Original</dt><dd><a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">mrossini-ethz/gimp-wavelet-denoise</a></dd>
+    </dl>
+    <ul class="tags" aria-label="Tags">
+      <li>denoise</li><li>wavelet</li><li>YCbCr</li><li>CIELAB</li><li>chroma noise</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>Translations</h2>
+    <p style="margin:0">German, Estonian, Italian, Polish, Portuguese, Russian and Serbian come with the plug-in. To add yours, see <a href="https://github.com/sandbranch/gimp-wavelet-denoise/blob/gimp3/TRANSLATIONS">TRANSLATIONS</a>.</p>
+  </div>
+</aside>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Wavelet denoise for GIMP 3. Source and issues on <a href="https://github.com/sandbranch/gimp-wavelet-denoise">GitHub</a>.</p>
+    <p>Siblings: <a href="https://sandbranch.github.io/gimp-wavelet-sharpen/">Wavelet sharpen</a> and <a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet</a>. More GIMP 3 plug-ins at <a href="https://github.com/sandbranch">github.com/sandbranch</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
