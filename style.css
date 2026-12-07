@@ -170,3 +170,12 @@ footer p { margin: 4px 0; }
 .key i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin: 0 6px 0 0; }
 .key i + i, .key i:not(:first-child) { margin-left: 10px; }
 .key i.dash { background: repeating-linear-gradient(90deg, #8a7f6e 0 4px, transparent 4px 8px); }
+
+/* before/after pairs on real photos */
+.pair { margin: 1.4em 0 1.8em; }
+.pair .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair figure { margin: 0; }
+.pair img { display: block; width: 100%; height: auto; border: 1px solid rgba(0,0,0,.25); }
+.pair .lbl { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin: .3em 0 0; opacity: .75; }
+.pair figcaption.note { font-size: .85em; margin-top: .6em; line-height: 1.45; }
+@media (max-width: 560px) { .pair .two { grid-template-columns: 1fr; } }

@@ -51,6 +51,16 @@
 
   <div class="note"><strong>This is the sandbranch GIMP 3 port.</strong> The original plug-in by <a href="https://github.com/mrossini-ethz">Marco Rossini</a> is at <a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">mrossini-ethz/gimp-wavelet-denoise</a> and supports GIMP 2.x. The port is being offered upstream; until it is merged, this is where it lives.</div>
 
+  <div class="pair">
+    <div class="two">
+      <figure><img src="img/denoise-before.jpg" width="800" height="480" alt="Night photo of an airliner on a runway at ISO 1600, the dark sky full of coloured grain"><p class="lbl">Before</p></figure>
+      <figure><img src="img/denoise-after.jpg" width="800" height="480" alt="The same crop after wavelet denoise: the sky is smooth, the aircraft's edges and lights are kept"><p class="lbl">After</p></figure>
+    </div>
+    <figcaption class="note">A 100&nbsp;% crop of an ISO 1600 night shot (Canon PowerShot G10), YCbCr with thresholds Y&nbsp;3, Cb&nbsp;5, Cr&nbsp;5.
+    Photo: <a href="https://commons.wikimedia.org/wiki/File:Airport_night_ISO_1600.jpg">Airport night ISO 1600</a> by Downtowngal, Wikimedia Commons, CC0.
+    Made with <code>wavelet:denoise</code> from gegl-wavelet, which gives the same result as the plug-in; <a href="https://github.com/sandbranch/gegl-wavelet/blob/gh-pages/tools/make-examples.sh">a script</a> rebuilds it.</figcaption>
+  </div>
+
   <h2>New in the GIMP 3 version</h2>
   <ul>
     <li>Runs in GIMP 3.0 and newer.</li>
