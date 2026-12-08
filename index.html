@@ -109,7 +109,17 @@
   </figure>
 
   <h2>Getting it</h2>
-  <p>There is no release of the GIMP 3 version yet; a release is coming. Until then, build it from source. It needs GIMP 3.0 or newer. For GIMP 2.x use version 0.4 from <a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">the original repository</a>.</p>
+    <p><b>Download <a href="https://github.com/sandbranch/gimp-wavelet-denoise/releases/download/wavelet-denoise-gimp3-0.5.0/wavelet-denoise-gimp3-0.5.0-linux-x86_64.tar.gz">wavelet-denoise-gimp3-0.5.0-linux-x86_64.tar.gz</a></b>
+  (Linux x86_64;
+  <a href="https://github.com/sandbranch/gimp-wavelet-denoise/releases/download/wavelet-denoise-gimp3-0.5.0/SHA256SUMS">SHA256SUMS</a>,
+  <a href="https://github.com/sandbranch/gimp-wavelet-denoise/releases/tag/wavelet-denoise-gimp3-0.5.0">release notes</a>).
+  Extract it into your home folder and restart GIMP:</p>
+  <pre><code>tar -xzf wavelet-denoise-gimp3-0.5.0-linux-x86_64.tar.gz -C ~</code></pre>
+  <p>It was built on Ubuntu 26.04.1 LTS against GIMP 3.2.8 and GEGL
+  0.4.72, for the native GIMP (not the Flatpak or Snap), and checked only
+  there. This is not a release by the original author: the name says it is
+  the GIMP 3 port. On other systems, build it from source as below.</p>
+  <p>It needs GIMP 3.0 or newer. For GIMP 2.x use version 0.4 from <a href="https://github.com/mrossini-ethz/gimp-wavelet-denoise">the original repository</a>.</p>
   <p>Building needs meson, ninja, a C compiler, gettext and the GIMP development files (<code>libgimp-3.0-dev</code> on Debian and Ubuntu, <code>gimp-devel</code> on Fedora).</p>
   <h3>System wide</h3>
 <pre><code>git clone https://github.com/sandbranch/gimp-wavelet-denoise.git
@@ -156,7 +166,7 @@ ninja -C build install</code></pre>
     <h2>At a glance</h2>
     <dl>
       <dt>Version</dt><dd>0.5, for GIMP 3.0 and newer</dd>
-      <dt>Release</dt><dd>Not yet: build from source</dd>
+      <dt>Release</dt><dd><a href="https://github.com/sandbranch/gimp-wavelet-denoise/releases/tag/wavelet-denoise-gimp3-0.5.0">wavelet-denoise-gimp3-0.5.0</a> (Linux x86_64), or build from source</dd>
       <dt>Menu</dt><dd>Filters &gt; Enhance &gt; Wavelet denoise</dd>
       <dt>Images</dt><dd>RGB and grayscale, with alpha; 8 bit, 16 bit and float</dd>
       <dt>License</dt><dd>GNU GPL version 2 (<a href="https://github.com/sandbranch/gimp-wavelet-denoise/blob/gimp3/COPYING">COPYING</a>)</dd>
